@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>When to Dry - Laundry Weather App</title>
+    <meta name="description" content="Find the best day to do laundry based on weather conditions">
+    <meta name="theme-color" content="#2196F3">
+    <link rel="manifest" href="manifest.json">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧺</text></svg>">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            color: #333;
+        }
+        
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+        }
+        
+        .header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+        }
+        
+        .card {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+        }
+        
+        .location-section {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+        
+        .btn {
+            background: #2196F3;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+            transition: background 0.3s;
+        }
+        
+        .btn:hover {
+            background: #1976D2;
+        }
+        
+        .btn:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+        
+        .loading {
+            text-align: center;
+            color: #666;
+            padding: 20px;
+        }
+        
+        .error {
+            color: #f44336;
+            text-align: center;
+            padding: 20px;
+        }
+        
+        .forecast {
+            display: none;
+        }
+        
+        .forecast.visible {
+            display: block;
+        }
+        
+        .day-card {
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .day-card.recommended {
+            border-color: #4CAF50;
+            background-color: #f1f8e9;
+        }
+        
+        .day-card.not-recommended {
+            border-color: #f44336;
+            background-color: #ffebee;
+        }
+        
+        .day-info {
+            flex: 1;
+        }
+        
+        .day-name {
+            font-weight: bold;
+            font-size: 18px;
+            margin-bottom: 5px;
+        }
+        
+        .day-weather {
+            font-size: 14px;
+            color: #666;
+        }
+        
+        .recommendation {
+            text-align: right;
+            font-weight: bold;
+        }
+        
+        .recommendation.good {
+            color: #4CAF50;
+        }
+        
+        .recommendation.bad {
+            color: #f44336;
+        }
+        
+        .best-day {
+            background: linear-gradient(45deg, #4CAF50, #45a049);
+            color: white;
+            text-align: center;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            font-size: 18px;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🧺 When to Dry</h1>
+            <p>Find the perfect day for your laundry</p>
+        </div>
+        
+        <div class="card location-section">
+            <h2>Get Your Location</h2>
+            <p>We need your location to get accurate weather data</p>
+            <br>
+            <button id="getLocationBtn" class="btn">Get Weather Forecast</button>
+        </div>
+        
+        <div id="loading" class="card loading" style="display: none;">
+            <p>Getting weather data...</p>
+        </div>
+        
+        <div id="error" class="card error" style="display: none;">
+            <p id="errorMessage"></p>
+        </div>
+        
+        <div id="forecast" class="card forecast">
+            <div id="bestDay" class="best-day" style="display: none;"></div>
+            <h2>7-Day Laundry Forecast</h2>
+            <div id="forecastDays"></div>
+        </div>
+    </div>
+    
+    <script type="module" src="app.js"></script>
+    <script>
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('./sw.js')
+                    .then(registration => {
+                        console.log('SW registered: ', registration);
+                    })
+                    .catch(registrationError => {
+                        console.log('SW registration failed: ', registrationError);
+                    });
+            });
+        }
+    </script>
+</body>
+</html>

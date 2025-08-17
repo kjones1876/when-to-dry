@@ -1,0 +1,21 @@
+{
+  "name": "when-to-dry",
+  "version": "1.0.0",
+  "description": "Weather-based laundry recommendation PWA",
+  "main": "dist/index.js",
+  "scripts": {
+    "build": "tsc",
+    "dev": "tsc --watch",
+    "serve": "npx http-server dist",
+    "check": "tsc --noEmit",
+    "test": "playwright test",
+    "test:debug": "playwright test --debug"
+  },
+  "devDependencies": {
+    "typescript": "^5.0.0",
+    "@types/node": "^20.0.0",
+    "@playwright/test": "^1.40.0",
+    "http-server": "^14.1.1"
+  },
+  "dependencies": {}
+}
