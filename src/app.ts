@@ -1,6 +1,7 @@
 import { GeolocationService } from './geolocation.js';
 import { WeatherService } from './weather.js';
 import { LaundryAdvisor } from './laundry-advisor.js';
+import { DryingTimeCalculator } from './drying-time.js';
 import { LaundryRecommendation } from './types.js';
 
 class App {
@@ -11,6 +12,7 @@ class App {
   private forecastEl: HTMLElement;
   private bestDayEl: HTMLElement;
   private forecastDaysEl: HTMLElement;
+  private fabricTypeEl: HTMLSelectElement;
 
   constructor() {
     this.getLocationBtn = document.getElementById('getLocationBtn') as HTMLButtonElement;
@@ -20,6 +22,7 @@ class App {
     this.forecastEl = document.getElementById('forecast') as HTMLElement;
     this.bestDayEl = document.getElementById('bestDay') as HTMLElement;
     this.forecastDaysEl = document.getElementById('forecastDays') as HTMLElement;
+    this.fabricTypeEl = document.getElementById('fabricType') as HTMLSelectElement;
 
     this.bindEvents();
   }
@@ -28,6 +31,19 @@ class App {
     this.getLocationBtn.addEventListener('click', () => {
       this.handleGetWeather();
     });
+    
+    // Update display when fabric type changes
+    this.fabricTypeEl.addEventListener('change', () => {
+      this.updateForecastDisplay();
+    });
+  }
+
+  private currentRecommendations: LaundryRecommendation[] = [];
+
+  private updateForecastDisplay(): void {
+    if (this.currentRecommendations.length > 0) {
+      this.displayRecommendations(this.currentRecommendations);
+    }
   }
 
   private async handleGetWeather(): Promise<void> {
@@ -48,6 +64,8 @@ class App {
   }
 
   private displayRecommendations(recommendations: LaundryRecommendation[]): void {
+    this.currentRecommendations = recommendations;
+    
     const bestDay = LaundryAdvisor.getBestDay(recommendations);
     
     if (bestDay) {
@@ -66,10 +84,15 @@ class App {
 
   private displayBestDay(bestDay: LaundryRecommendation): void {
     const emoji = this.getRecommendationEmoji(bestDay.recommendation);
+    const fabricType = this.fabricTypeEl.value as 'thin' | 'medium' | 'thick';
+    const dryingTime = bestDay.dryingTime?.[fabricType];
+    const dryingTimeText = dryingTime ? DryingTimeCalculator.formatDryingTime(dryingTime) : '';
+    
     this.bestDayEl.innerHTML = `
       ${emoji} Best day for laundry: <strong>${bestDay.dayName}</strong>
       <br>
       <small>Score: ${bestDay.score}/100</small>
+      ${dryingTime ? `<br><small>⏰ Estimated drying time: ${dryingTimeText}</small>` : ''}
     `;
     this.bestDayEl.style.display = 'block';
   }
@@ -88,6 +111,11 @@ class App {
     const recommendationText = this.getRecommendationText(recommendation.recommendation);
     const recommendationClass = recommendation.recommendation === 'excellent' || recommendation.recommendation === 'good' ? 'good' : 'bad';
 
+    // Get selected fabric type for drying time display
+    const fabricType = this.fabricTypeEl.value as 'thin' | 'medium' | 'thick';
+    const dryingTime = recommendation.dryingTime?.[fabricType];
+    const dryingTimeText = dryingTime ? DryingTimeCalculator.formatDryingTime(dryingTime) : 'N/A';
+
     dayCard.innerHTML = `
       <div class="day-info">
         <div class="day-name">${recommendation.dayName}</div>
@@ -98,6 +126,15 @@ class App {
           Humidity: ${recommendation.weather.humidity}% • 
           Rain: ${recommendation.weather.precipitation.toFixed(1)}mm
         </div>
+        ${dryingTime ? `
+          <div class="drying-time">
+            <div class="drying-time-display">
+              <span>⏰ Drying time:</span>
+              <span class="time-badge ${dryingTime.category}">${dryingTimeText}</span>
+            </div>
+            <small>${dryingTime.description}</small>
+          </div>
+        ` : ''}
         ${recommendation.reasons.length > 0 ? `
           <div class="reasons">
             <small>${recommendation.reasons.slice(0, 2).join(' • ')}</small>

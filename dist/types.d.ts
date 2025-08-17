@@ -14,6 +14,11 @@ export interface LaundryRecommendation {
     score: number;
     recommendation: 'excellent' | 'good' | 'fair' | 'poor';
     reasons: string[];
+    dryingTime?: {
+        thin: import('./drying-time.js').DryingTimeResult;
+        medium: import('./drying-time.js').DryingTimeResult;
+        thick: import('./drying-time.js').DryingTimeResult;
+    };
 }
 export interface Location {
     latitude: number;

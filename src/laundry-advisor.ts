@@ -1,4 +1,5 @@
 import { WeatherData, LaundryRecommendation } from './types.js';
+import { DryingTimeCalculator } from './drying-time.js';
 
 export class LaundryAdvisor {
   static calculateRecommendations(weatherData: WeatherData[]): LaundryRecommendation[] {
@@ -10,13 +11,21 @@ export class LaundryAdvisor {
       const recommendation = this.getRecommendationLevel(score);
       const reasons = this.getReasons(weather, score);
       
+      // Calculate drying times for different fabric types
+      const dryingTime = {
+        thin: DryingTimeCalculator.calculateDryingTime(weather, 'thin'),
+        medium: DryingTimeCalculator.calculateDryingTime(weather, 'medium'),
+        thick: DryingTimeCalculator.calculateDryingTime(weather, 'thick')
+      };
+      
       recommendations.push({
         date: weather.date,
         dayName,
         weather,
         score,
         recommendation,
-        reasons
+        reasons,
+        dryingTime
       });
     }
     

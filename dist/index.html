@@ -150,6 +150,69 @@
             font-size: 18px;
             font-weight: bold;
         }
+        
+        .fabric-selection {
+            margin: 15px 0;
+        }
+        
+        .fabric-selection label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 500;
+        }
+        
+        .fabric-select {
+            width: 100%;
+            padding: 10px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 16px;
+            background: white;
+        }
+        
+        .drying-time {
+            margin-top: 10px;
+            padding: 10px;
+            background: #f8f9fa;
+            border-radius: 6px;
+            font-size: 14px;
+        }
+        
+        .drying-time-display {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin: 5px 0;
+        }
+        
+        .time-badge {
+            background: #2196F3;
+            color: white;
+            padding: 4px 8px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+        
+        .time-badge.very-fast {
+            background: #4CAF50;
+        }
+        
+        .time-badge.fast {
+            background: #8BC34A;
+        }
+        
+        .time-badge.normal {
+            background: #FF9800;
+        }
+        
+        .time-badge.slow {
+            background: #f44336;
+        }
+        
+        .time-badge.very-slow {
+            background: #9C27B0;
+        }
     </style>
 </head>
 <body>
@@ -162,6 +225,15 @@
         <div class="card location-section">
             <h2>Get Your Location</h2>
             <p>We need your location to get accurate weather data</p>
+            <br>
+            <div class="fabric-selection">
+                <label for="fabricType">Fabric type for drying time:</label>
+                <select id="fabricType" class="fabric-select">
+                    <option value="thin">Thin (T-shirts, sheets)</option>
+                    <option value="medium" selected>Medium (Jeans, towels)</option>
+                    <option value="thick">Thick (Sweaters, blankets)</option>
+                </select>
+            </div>
             <br>
             <button id="getLocationBtn" class="btn">Get Weather Forecast</button>
         </div>

@@ -7,6 +7,8 @@ A Progressive Web App that uses weather forecasts to recommend the best days for
 - 📍 **Location-based**: Uses your location to get accurate weather data
 - 🌤️ **7-day forecast**: Shows weather recommendations for the next week
 - 🧺 **Smart algorithm**: Considers rain, wind, humidity, and temperature
+- ⏰ **Drying time calculator**: Estimates how long clothes will take to dry based on weather conditions
+- 👕 **Fabric type support**: Different calculations for thin, medium, and thick fabrics
 - 📱 **Progressive Web App**: Works offline and can be installed on mobile
 - 🎨 **Responsive design**: Works on all devices
 
@@ -63,6 +65,20 @@ The app analyzes weather conditions and assigns scores based on:
 - 💧 **Humidity**: Penalty for high humidity that slows drying
 - 🌡️ **Temperature**: Warm weather helps, cold weather hinders
 - ⛈️ **Weather conditions**: Thunderstorms, fog, snow are bad for laundry
+
+## ⏰ Drying Time Algorithm
+
+The drying time calculator uses empirical formulas based on meteorological research:
+
+- **Base calculation**: Uses temperature, humidity, and wind speed
+- **Fabric types**: Thin (60% faster), Medium (baseline), Thick (80% slower)
+- **Weather modifiers**: Clear skies speed drying, storms slow it down
+- **Physical factors**: Higher temperature and lower humidity = faster evaporation
+- **Wind effect**: More wind removes humid air and speeds drying
+
+**Example conditions**:
+- Perfect: 25°C, 40% humidity, 15 km/h wind = ~1-2 hours
+- Poor: 10°C, 80% humidity, no wind = ~6-8 hours
 
 ## 🔧 API
 
