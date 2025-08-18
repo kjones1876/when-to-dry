@@ -1,8 +1,9 @@
-import { GeolocationService } from './geolocation.js';
-import { WeatherService } from './weather.js';
-import { LaundryAdvisor } from './laundry-advisor.js';
-import { DryingTimeCalculator } from './drying-time.js';
-import { LaundryRecommendation } from './types.js';
+import { GeolocationService } from "./geolocation.js";
+import { WeatherService } from "./weather.js";
+import { LaundryAdvisor } from "./laundry-advisor.js";
+import { DryingTimeCalculator } from "./drying-time.js";
+import { LaundryRecommendation } from "./types.js";
+import { DryingTimeChart } from "./chart.js";
 
 class App {
   private getLocationBtn: HTMLButtonElement;
@@ -15,25 +16,33 @@ class App {
   private fabricTypeEl: HTMLSelectElement;
 
   constructor() {
-    this.getLocationBtn = document.getElementById('getLocationBtn') as HTMLButtonElement;
-    this.loadingEl = document.getElementById('loading') as HTMLElement;
-    this.errorEl = document.getElementById('error') as HTMLElement;
-    this.errorMessageEl = document.getElementById('errorMessage') as HTMLElement;
-    this.forecastEl = document.getElementById('forecast') as HTMLElement;
-    this.bestDayEl = document.getElementById('bestDay') as HTMLElement;
-    this.forecastDaysEl = document.getElementById('forecastDays') as HTMLElement;
-    this.fabricTypeEl = document.getElementById('fabricType') as HTMLSelectElement;
+    this.getLocationBtn = document.getElementById(
+      "getLocationBtn"
+    ) as HTMLButtonElement;
+    this.loadingEl = document.getElementById("loading") as HTMLElement;
+    this.errorEl = document.getElementById("error") as HTMLElement;
+    this.errorMessageEl = document.getElementById(
+      "errorMessage"
+    ) as HTMLElement;
+    this.forecastEl = document.getElementById("forecast") as HTMLElement;
+    this.bestDayEl = document.getElementById("bestDay") as HTMLElement;
+    this.forecastDaysEl = document.getElementById(
+      "forecastDays"
+    ) as HTMLElement;
+    this.fabricTypeEl = document.getElementById(
+      "fabricType"
+    ) as HTMLSelectElement;
 
     this.bindEvents();
   }
 
   private bindEvents(): void {
-    this.getLocationBtn.addEventListener('click', () => {
+    this.getLocationBtn.addEventListener("click", () => {
       this.handleGetWeather();
     });
-    
+
     // Update display when fabric type changes
-    this.fabricTypeEl.addEventListener('change', () => {
+    this.fabricTypeEl.addEventListener("change", () => {
       this.updateForecastDisplay();
     });
   }
@@ -52,94 +61,128 @@ class App {
       this.hideError();
 
       const location = await GeolocationService.getCurrentLocation();
-      const weatherData = await WeatherService.getSevenDayForecast(location);
-      const recommendations = LaundryAdvisor.calculateRecommendations(weatherData);
+      const weatherData = await WeatherService.getSevenDayForecastWithHourly(
+        location
+      );
+      const recommendations =
+        LaundryAdvisor.calculateRecommendationsWithHourly(weatherData);
 
       this.displayRecommendations(recommendations);
       this.hideLoading();
     } catch (error) {
       this.hideLoading();
-      this.showError(error instanceof Error ? error.message : 'An unknown error occurred');
+      this.showError(
+        error instanceof Error ? error.message : "An unknown error occurred"
+      );
     }
   }
 
-  private displayRecommendations(recommendations: LaundryRecommendation[]): void {
+  private displayRecommendations(
+    recommendations: LaundryRecommendation[]
+  ): void {
     this.currentRecommendations = recommendations;
-    
+
     const bestDay = LaundryAdvisor.getBestDay(recommendations);
-    
+
     if (bestDay) {
       this.displayBestDay(bestDay);
     }
 
-    this.forecastDaysEl.innerHTML = '';
-    
+    this.forecastDaysEl.innerHTML = "";
+
     for (const recommendation of recommendations) {
       const dayCard = this.createDayCard(recommendation);
       this.forecastDaysEl.appendChild(dayCard);
     }
 
-    this.forecastEl.classList.add('visible');
+    this.forecastEl.classList.add("visible");
   }
 
   private displayBestDay(bestDay: LaundryRecommendation): void {
     const emoji = this.getRecommendationEmoji(bestDay.recommendation);
-    const fabricType = this.fabricTypeEl.value as 'thin' | 'medium' | 'thick';
+    const fabricType = this.fabricTypeEl.value as "thin" | "medium" | "thick";
     const dryingTime = bestDay.dryingTime?.[fabricType];
-    const dryingTimeText = dryingTime ? DryingTimeCalculator.formatDryingTime(dryingTime) : '';
-    
+    const dryingTimeText = dryingTime
+      ? DryingTimeCalculator.formatDryingTime(dryingTime)
+      : "";
+
     this.bestDayEl.innerHTML = `
       ${emoji} Best day for laundry: <strong>${bestDay.dayName}</strong>
       <br>
       <small>Score: ${bestDay.score}/100</small>
-      ${dryingTime ? `<br><small>⏰ Estimated drying time: ${dryingTimeText}</small>` : ''}
+      ${
+        dryingTime
+          ? `<br><small>⏰ Estimated drying time: ${dryingTimeText}</small>`
+          : ""
+      }
     `;
-    this.bestDayEl.style.display = 'block';
+    this.bestDayEl.style.display = "block";
   }
 
   private createDayCard(recommendation: LaundryRecommendation): HTMLElement {
-    const dayCard = document.createElement('div');
-    dayCard.className = 'day-card';
-    
-    if (recommendation.recommendation === 'excellent' || recommendation.recommendation === 'good') {
-      dayCard.classList.add('recommended');
+    const dayCard = document.createElement("div");
+    dayCard.className = "day-card";
+
+    if (
+      recommendation.recommendation === "excellent" ||
+      recommendation.recommendation === "good"
+    ) {
+      dayCard.classList.add("recommended");
     } else {
-      dayCard.classList.add('not-recommended');
+      dayCard.classList.add("not-recommended");
     }
 
     const emoji = this.getRecommendationEmoji(recommendation.recommendation);
-    const recommendationText = this.getRecommendationText(recommendation.recommendation);
-    const recommendationClass = recommendation.recommendation === 'excellent' || recommendation.recommendation === 'good' ? 'good' : 'bad';
+    const recommendationText = this.getRecommendationText(
+      recommendation.recommendation
+    );
+    const recommendationClass =
+      recommendation.recommendation === "excellent" ||
+      recommendation.recommendation === "good"
+        ? "good"
+        : "bad";
 
     // Get selected fabric type for drying time display
-    const fabricType = this.fabricTypeEl.value as 'thin' | 'medium' | 'thick';
+    const fabricType = this.fabricTypeEl.value as "thin" | "medium" | "thick";
     const dryingTime = recommendation.dryingTime?.[fabricType];
-    const dryingTimeText = dryingTime ? DryingTimeCalculator.formatDryingTime(dryingTime) : 'N/A';
+    const dryingTimeText = dryingTime
+      ? DryingTimeCalculator.formatDryingTime(dryingTime)
+      : "N/A";
 
     dayCard.innerHTML = `
       <div class="day-info">
         <div class="day-name">${recommendation.dayName}</div>
         <div class="day-weather">
-          ${recommendation.weather.description} • ${recommendation.weather.temperature}°C
+          ${recommendation.weather.description} • ${
+      recommendation.weather.temperature
+    }°C
           <br>
           Wind: ${recommendation.weather.windSpeed.toFixed(1)} km/h • 
           Humidity: ${recommendation.weather.humidity}% • 
           Rain: ${recommendation.weather.precipitation.toFixed(1)}mm
         </div>
-        ${dryingTime ? `
+        ${
+          dryingTime
+            ? `
           <div class="drying-time">
             <div class="drying-time-display">
-              <span>⏰ Drying time:</span>
+              <span>⏰ Average drying time:</span>
               <span class="time-badge ${dryingTime.category}">${dryingTimeText}</span>
             </div>
             <small>${dryingTime.description}</small>
           </div>
-        ` : ''}
-        ${recommendation.reasons.length > 0 ? `
+        `
+            : ""
+        }
+        ${
+          recommendation.reasons.length > 0
+            ? `
           <div class="reasons">
-            <small>${recommendation.reasons.slice(0, 2).join(' • ')}</small>
+            <small>${recommendation.reasons.slice(0, 2).join(" • ")}</small>
           </div>
-        ` : ''}
+        `
+            : ""
+        }
       </div>
       <div class="recommendation ${recommendationClass}">
         ${emoji}
@@ -148,52 +191,74 @@ class App {
       </div>
     `;
 
+    // Add hourly chart if hourly drying times are available
+    if (
+      recommendation.hourlyDryingTimes &&
+      recommendation.hourlyDryingTimes[fabricType]
+    ) {
+      const chart = DryingTimeChart.createHourlyChart(
+        recommendation.hourlyDryingTimes[fabricType],
+        fabricType
+      );
+      dayCard.appendChild(chart);
+    }
+
     return dayCard;
   }
 
   private getRecommendationEmoji(recommendation: string): string {
     switch (recommendation) {
-      case 'excellent': return '🌟';
-      case 'good': return '✅';
-      case 'fair': return '⚠️';
-      case 'poor': return '❌';
-      default: return '❓';
+      case "excellent":
+        return "🌟";
+      case "good":
+        return "✅";
+      case "fair":
+        return "⚠️";
+      case "poor":
+        return "❌";
+      default:
+        return "❓";
     }
   }
 
   private getRecommendationText(recommendation: string): string {
     switch (recommendation) {
-      case 'excellent': return 'Perfect!';
-      case 'good': return 'Good';
-      case 'fair': return 'Okay';
-      case 'poor': return 'Not ideal';
-      default: return 'Unknown';
+      case "excellent":
+        return "Perfect!";
+      case "good":
+        return "Good";
+      case "fair":
+        return "Okay";
+      case "poor":
+        return "Not ideal";
+      default:
+        return "Unknown";
     }
   }
 
   private showLoading(): void {
-    this.loadingEl.style.display = 'block';
+    this.loadingEl.style.display = "block";
     this.getLocationBtn.disabled = true;
-    this.forecastEl.classList.remove('visible');
+    this.forecastEl.classList.remove("visible");
   }
 
   private hideLoading(): void {
-    this.loadingEl.style.display = 'none';
+    this.loadingEl.style.display = "none";
     this.getLocationBtn.disabled = false;
   }
 
   private showError(message: string): void {
     this.errorMessageEl.textContent = message;
-    this.errorEl.style.display = 'block';
-    this.forecastEl.classList.remove('visible');
+    this.errorEl.style.display = "block";
+    this.forecastEl.classList.remove("visible");
   }
 
   private hideError(): void {
-    this.errorEl.style.display = 'none';
+    this.errorEl.style.display = "none";
   }
 }
 
 // Initialize the app when the DOM is loaded
-document.addEventListener('DOMContentLoaded', () => {
+document.addEventListener("DOMContentLoaded", () => {
   new App();
 });

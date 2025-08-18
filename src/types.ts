@@ -8,17 +8,37 @@ export interface WeatherData {
   description: string;
 }
 
+export interface HourlyWeatherData {
+  datetime: string; // ISO datetime string
+  hour: number; // 0-23
+  temperature: number;
+  humidity: number;
+  windSpeed: number;
+  precipitation: number;
+  weatherCode: number;
+  description: string;
+}
+
+export interface DailyWeatherWithHourly extends WeatherData {
+  hourlyData: HourlyWeatherData[];
+}
+
 export interface LaundryRecommendation {
   date: string;
   dayName: string;
-  weather: WeatherData;
+  weather: DailyWeatherWithHourly;
   score: number;
-  recommendation: 'excellent' | 'good' | 'fair' | 'poor';
+  recommendation: "excellent" | "good" | "fair" | "poor";
   reasons: string[];
   dryingTime?: {
-    thin: import('./drying-time.js').DryingTimeResult;
-    medium: import('./drying-time.js').DryingTimeResult;
-    thick: import('./drying-time.js').DryingTimeResult;
+    thin: import("./drying-time.js").DryingTimeResult;
+    medium: import("./drying-time.js").DryingTimeResult;
+    thick: import("./drying-time.js").DryingTimeResult;
+  };
+  hourlyDryingTimes?: {
+    thin: import("./drying-time.js").DryingTimeResult[];
+    medium: import("./drying-time.js").DryingTimeResult[];
+    thick: import("./drying-time.js").DryingTimeResult[];
   };
 }
 

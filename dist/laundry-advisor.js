@@ -1,18 +1,24 @@
-import { DryingTimeCalculator } from './drying-time.js';
+import { DryingTimeCalculator } from "./drying-time.js";
 export class LaundryAdvisor {
     static calculateRecommendations(weatherData) {
+        // Legacy method for backward compatibility
+        return weatherData.map((weather) => this.calculateSingleRecommendation(weather));
+    }
+    static calculateRecommendationsWithHourly(weatherData) {
         const recommendations = [];
         for (const weather of weatherData) {
             const dayName = this.getDayName(weather.date);
             const score = this.calculateLaundryScore(weather);
             const recommendation = this.getRecommendationLevel(score);
             const reasons = this.getReasons(weather, score);
-            // Calculate drying times for different fabric types
+            // Calculate daily average drying times for different fabric types
             const dryingTime = {
-                thin: DryingTimeCalculator.calculateDryingTime(weather, 'thin'),
-                medium: DryingTimeCalculator.calculateDryingTime(weather, 'medium'),
-                thick: DryingTimeCalculator.calculateDryingTime(weather, 'thick')
+                thin: DryingTimeCalculator.calculateDryingTime(weather, "thin"),
+                medium: DryingTimeCalculator.calculateDryingTime(weather, "medium"),
+                thick: DryingTimeCalculator.calculateDryingTime(weather, "thick"),
             };
+            // Calculate hourly drying times
+            const hourlyDryingTimes = DryingTimeCalculator.calculateAllFabricHourlyDryingTimes(weather.hourlyData);
             recommendations.push({
                 date: weather.date,
                 dayName,
@@ -20,10 +26,37 @@ export class LaundryAdvisor {
                 score,
                 recommendation,
                 reasons,
-                dryingTime
+                dryingTime,
+                hourlyDryingTimes,
             });
         }
         return recommendations.sort((a, b) => b.score - a.score);
+    }
+    static calculateSingleRecommendation(weather) {
+        const dayName = this.getDayName(weather.date);
+        const score = this.calculateLaundryScore(weather);
+        const recommendation = this.getRecommendationLevel(score);
+        const reasons = this.getReasons(weather, score);
+        // Calculate drying times for different fabric types
+        const dryingTime = {
+            thin: DryingTimeCalculator.calculateDryingTime(weather, "thin"),
+            medium: DryingTimeCalculator.calculateDryingTime(weather, "medium"),
+            thick: DryingTimeCalculator.calculateDryingTime(weather, "thick"),
+        };
+        // Convert WeatherData to DailyWeatherWithHourly with empty hourly data for compatibility
+        const weatherWithHourly = {
+            ...weather,
+            hourlyData: [],
+        };
+        return {
+            date: weather.date,
+            dayName,
+            weather: weatherWithHourly,
+            score,
+            recommendation,
+            reasons,
+            dryingTime,
+        };
     }
     static getBestDay(recommendations) {
         if (recommendations.length === 0)
@@ -105,24 +138,24 @@ export class LaundryAdvisor {
     }
     static getRecommendationLevel(score) {
         if (score >= 80)
-            return 'excellent';
+            return "excellent";
         if (score >= 60)
-            return 'good';
+            return "good";
         if (score >= 40)
-            return 'fair';
-        return 'poor';
+            return "fair";
+        return "poor";
     }
     static getReasons(weather, score) {
         const reasons = [];
         // Positive factors
         if (weather.precipitation === 0) {
-            reasons.push('No rain expected');
+            reasons.push("No rain expected");
         }
         if (weather.windSpeed > 10) {
             reasons.push(`Good wind (${weather.windSpeed.toFixed(1)} km/h) for faster drying`);
         }
         if (weather.humidity < 60) {
-            reasons.push('Low humidity aids drying');
+            reasons.push("Low humidity aids drying");
         }
         if (weather.temperature > 20) {
             reasons.push(`Warm temperature (${weather.temperature}°C) helps drying`);
@@ -143,16 +176,16 @@ export class LaundryAdvisor {
             reasons.push(`High humidity (${weather.humidity}%) slows drying`);
         }
         if (weather.windSpeed < 5) {
-            reasons.push('Low wind may slow drying');
+            reasons.push("Low wind may slow drying");
         }
         if (weather.temperature < 10) {
             reasons.push(`Cold temperature (${weather.temperature}°C) slows drying`);
         }
         if (weather.weatherCode >= 95) {
-            reasons.push('Thunderstorms expected');
+            reasons.push("Thunderstorms expected");
         }
         else if (weather.weatherCode >= 71 && weather.weatherCode <= 77) {
-            reasons.push('Snow expected');
+            reasons.push("Snow expected");
         }
         return reasons;
     }
@@ -164,10 +197,10 @@ export class LaundryAdvisor {
         const diffTime = date.getTime() - today.getTime();
         const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
         if (diffDays === 0)
-            return 'Today';
+            return "Today";
         if (diffDays === 1)
-            return 'Tomorrow';
-        return date.toLocaleDateString('en-US', { weekday: 'long' });
+            return "Tomorrow";
+        return date.toLocaleDateString("en-US", { weekday: "long" });
     }
 }
 //# sourceMappingURL=laundry-advisor.js.map

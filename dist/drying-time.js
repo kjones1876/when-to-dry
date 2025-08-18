@@ -1,12 +1,12 @@
 export class DryingTimeCalculator {
-    static calculateDryingTime(weather, fabricType = 'medium') {
+    static calculateDryingTime(weather, fabricType = "medium") {
         if (weather.temperature <= 0) {
             return {
                 hours: 24,
                 minutes: 0,
                 totalMinutes: 1440,
-                category: 'very-slow',
-                description: 'Freezing conditions prevent drying'
+                category: "very-slow",
+                description: "Freezing conditions prevent drying",
             };
         }
         if (weather.precipitation > 0) {
@@ -14,8 +14,8 @@ export class DryingTimeCalculator {
                 hours: 12,
                 minutes: 0,
                 totalMinutes: 720,
-                category: 'very-slow',
-                description: 'Rain prevents outdoor drying'
+                category: "very-slow",
+                description: "Rain prevents outdoor drying",
             };
         }
         // Base drying time calculation using empirical model
@@ -34,7 +34,7 @@ export class DryingTimeCalculator {
             minutes,
             totalMinutes,
             category: this.getDryingCategory(totalMinutes),
-            description: this.getDryingDescription(totalMinutes, weather)
+            description: this.getDryingDescription(totalMinutes, weather),
         };
     }
     static calculateBaseDryingTime(weather) {
@@ -57,10 +57,14 @@ export class DryingTimeCalculator {
     static getFabricMultiplier(fabricType) {
         // Based on fabric thickness and water retention
         switch (fabricType) {
-            case 'thin': return 0.6; // T-shirts, sheets
-            case 'medium': return 1.0; // Jeans, towels
-            case 'thick': return 1.8; // Heavy sweaters, blankets
-            default: return 1.0;
+            case "thin":
+                return 0.6; // T-shirts, sheets
+            case "medium":
+                return 1.0; // Jeans, towels
+            case "thick":
+                return 1.8; // Heavy sweaters, blankets
+            default:
+                return 1.0;
         }
     }
     static getWeatherConditionMultiplier(weather) {
@@ -88,30 +92,30 @@ export class DryingTimeCalculator {
     }
     static getDryingCategory(totalMinutes) {
         if (totalMinutes <= 90)
-            return 'very-fast';
+            return "very-fast";
         if (totalMinutes <= 180)
-            return 'fast';
+            return "fast";
         if (totalMinutes <= 360)
-            return 'normal';
+            return "normal";
         if (totalMinutes <= 600)
-            return 'slow';
-        return 'very-slow';
+            return "slow";
+        return "very-slow";
     }
     static getDryingDescription(totalMinutes, weather) {
         const category = this.getDryingCategory(totalMinutes);
         switch (category) {
-            case 'very-fast':
-                return 'Excellent drying conditions';
-            case 'fast':
-                return 'Good drying conditions';
-            case 'normal':
-                return 'Average drying time';
-            case 'slow':
-                return 'Slow drying - consider indoor alternatives';
-            case 'very-slow':
-                return 'Very slow drying - indoor drying recommended';
+            case "very-fast":
+                return "Excellent drying conditions";
+            case "fast":
+                return "Good drying conditions";
+            case "normal":
+                return "Average drying time";
+            case "slow":
+                return "Slow drying - consider indoor alternatives";
+            case "very-slow":
+                return "Very slow drying - indoor drying recommended";
             default:
-                return 'Drying time estimated';
+                return "Drying time estimated";
         }
     }
     // Utility method for displaying time
@@ -120,20 +124,32 @@ export class DryingTimeCalculator {
             return `${result.minutes} minutes`;
         }
         else if (result.minutes === 0) {
-            return `${result.hours} hour${result.hours > 1 ? 's' : ''}`;
+            return `${result.hours} hour${result.hours > 1 ? "s" : ""}`;
         }
         else {
             return `${result.hours}h ${result.minutes}m`;
         }
     }
+    // Calculate hourly drying times for a full day
+    static calculateHourlyDryingTimes(hourlyWeatherData, fabricType = "medium") {
+        return hourlyWeatherData.map((hourlyWeather) => this.calculateDryingTime(hourlyWeather, fabricType));
+    }
+    // Calculate hourly drying times for all fabric types
+    static calculateAllFabricHourlyDryingTimes(hourlyWeatherData) {
+        return {
+            thin: this.calculateHourlyDryingTimes(hourlyWeatherData, "thin"),
+            medium: this.calculateHourlyDryingTimes(hourlyWeatherData, "medium"),
+            thick: this.calculateHourlyDryingTimes(hourlyWeatherData, "thick"),
+        };
+    }
     // Method to get optimal drying conditions explanation
     static getOptimalConditionsAdvice() {
         return [
-            'Temperature above 21°C (70°F)',
-            'Relative humidity below 70%',
-            'Wind speed 8-12 mph (13-19 km/h)',
-            'Clear or partly cloudy skies',
-            'Direct sunlight when possible'
+            "Temperature above 21°C (70°F)",
+            "Relative humidity below 70%",
+            "Wind speed 8-12 mph (13-19 km/h)",
+            "Clear or partly cloudy skies",
+            "Direct sunlight when possible",
         ];
     }
 }

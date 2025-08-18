@@ -1,23 +1,44 @@
-import { WeatherData, LaundryRecommendation } from './types.js';
-import { DryingTimeCalculator } from './drying-time.js';
+import {
+  WeatherData,
+  DailyWeatherWithHourly,
+  LaundryRecommendation,
+} from "./types.js";
+import { DryingTimeCalculator } from "./drying-time.js";
 
 export class LaundryAdvisor {
-  static calculateRecommendations(weatherData: WeatherData[]): LaundryRecommendation[] {
+  static calculateRecommendations(
+    weatherData: WeatherData[]
+  ): LaundryRecommendation[] {
+    // Legacy method for backward compatibility
+    return weatherData.map((weather) =>
+      this.calculateSingleRecommendation(weather)
+    );
+  }
+
+  static calculateRecommendationsWithHourly(
+    weatherData: DailyWeatherWithHourly[]
+  ): LaundryRecommendation[] {
     const recommendations: LaundryRecommendation[] = [];
-    
+
     for (const weather of weatherData) {
       const dayName = this.getDayName(weather.date);
       const score = this.calculateLaundryScore(weather);
       const recommendation = this.getRecommendationLevel(score);
       const reasons = this.getReasons(weather, score);
-      
-      // Calculate drying times for different fabric types
+
+      // Calculate daily average drying times for different fabric types
       const dryingTime = {
-        thin: DryingTimeCalculator.calculateDryingTime(weather, 'thin'),
-        medium: DryingTimeCalculator.calculateDryingTime(weather, 'medium'),
-        thick: DryingTimeCalculator.calculateDryingTime(weather, 'thick')
+        thin: DryingTimeCalculator.calculateDryingTime(weather, "thin"),
+        medium: DryingTimeCalculator.calculateDryingTime(weather, "medium"),
+        thick: DryingTimeCalculator.calculateDryingTime(weather, "thick"),
       };
-      
+
+      // Calculate hourly drying times
+      const hourlyDryingTimes =
+        DryingTimeCalculator.calculateAllFabricHourlyDryingTimes(
+          weather.hourlyData
+        );
+
       recommendations.push({
         date: weather.date,
         dayName,
@@ -25,21 +46,58 @@ export class LaundryAdvisor {
         score,
         recommendation,
         reasons,
-        dryingTime
+        dryingTime,
+        hourlyDryingTimes,
       });
     }
-    
+
     return recommendations.sort((a, b) => b.score - a.score);
   }
-  
-  static getBestDay(recommendations: LaundryRecommendation[]): LaundryRecommendation | null {
+
+  private static calculateSingleRecommendation(
+    weather: WeatherData
+  ): LaundryRecommendation {
+    const dayName = this.getDayName(weather.date);
+    const score = this.calculateLaundryScore(weather);
+    const recommendation = this.getRecommendationLevel(score);
+    const reasons = this.getReasons(weather, score);
+
+    // Calculate drying times for different fabric types
+    const dryingTime = {
+      thin: DryingTimeCalculator.calculateDryingTime(weather, "thin"),
+      medium: DryingTimeCalculator.calculateDryingTime(weather, "medium"),
+      thick: DryingTimeCalculator.calculateDryingTime(weather, "thick"),
+    };
+
+    // Convert WeatherData to DailyWeatherWithHourly with empty hourly data for compatibility
+    const weatherWithHourly: DailyWeatherWithHourly = {
+      ...weather,
+      hourlyData: [],
+    };
+
+    return {
+      date: weather.date,
+      dayName,
+      weather: weatherWithHourly,
+      score,
+      recommendation,
+      reasons,
+      dryingTime,
+    };
+  }
+
+  static getBestDay(
+    recommendations: LaundryRecommendation[]
+  ): LaundryRecommendation | null {
     if (recommendations.length === 0) return null;
     return recommendations[0] ?? null;
   }
-  
-  private static calculateLaundryScore(weather: WeatherData): number {
+
+  private static calculateLaundryScore(
+    weather: WeatherData | DailyWeatherWithHourly
+  ): number {
     let score = 100;
-    
+
     // Rain/precipitation penalty (most important factor)
     if (weather.precipitation > 0) {
       if (weather.precipitation > 10) {
@@ -52,7 +110,7 @@ export class LaundryAdvisor {
         score -= 10; // Very light precipitation
       }
     }
-    
+
     // Wind bonus (helps clothes dry faster)
     if (weather.windSpeed > 15) {
       score += 20; // Strong wind
@@ -62,7 +120,7 @@ export class LaundryAdvisor {
       score += 10; // Light wind
     }
     // No penalty for no wind, just no bonus
-    
+
     // Humidity penalty (high humidity slows drying)
     if (weather.humidity > 80) {
       score -= 15; // Very humid
@@ -72,7 +130,7 @@ export class LaundryAdvisor {
       score -= 5; // Somewhat humid
     }
     // Low humidity is good for drying
-    
+
     // Temperature considerations
     if (weather.temperature > 25) {
       score += 10; // Warm weather helps drying
@@ -83,7 +141,7 @@ export class LaundryAdvisor {
     } else if (weather.temperature < 10) {
       score -= 5; // Cold weather slows drying
     }
-    
+
     // Weather condition penalties
     if (weather.weatherCode >= 95) {
       score -= 30; // Thunderstorms
@@ -98,81 +156,94 @@ export class LaundryAdvisor {
     } else if (weather.weatherCode >= 45 && weather.weatherCode <= 48) {
       score -= 10; // Fog
     }
-    
+
     return Math.max(0, Math.min(100, score));
   }
-  
-  private static getRecommendationLevel(score: number): 'excellent' | 'good' | 'fair' | 'poor' {
-    if (score >= 80) return 'excellent';
-    if (score >= 60) return 'good';
-    if (score >= 40) return 'fair';
-    return 'poor';
+
+  private static getRecommendationLevel(
+    score: number
+  ): "excellent" | "good" | "fair" | "poor" {
+    if (score >= 80) return "excellent";
+    if (score >= 60) return "good";
+    if (score >= 40) return "fair";
+    return "poor";
   }
-  
-  private static getReasons(weather: WeatherData, score: number): string[] {
+
+  private static getReasons(
+    weather: WeatherData | DailyWeatherWithHourly,
+    score: number
+  ): string[] {
     const reasons: string[] = [];
-    
+
     // Positive factors
     if (weather.precipitation === 0) {
-      reasons.push('No rain expected');
+      reasons.push("No rain expected");
     }
-    
+
     if (weather.windSpeed > 10) {
-      reasons.push(`Good wind (${weather.windSpeed.toFixed(1)} km/h) for faster drying`);
+      reasons.push(
+        `Good wind (${weather.windSpeed.toFixed(1)} km/h) for faster drying`
+      );
     }
-    
+
     if (weather.humidity < 60) {
-      reasons.push('Low humidity aids drying');
+      reasons.push("Low humidity aids drying");
     }
-    
+
     if (weather.temperature > 20) {
       reasons.push(`Warm temperature (${weather.temperature}°C) helps drying`);
     }
-    
+
     // Negative factors
     if (weather.precipitation > 0) {
       if (weather.precipitation > 10) {
-        reasons.push(`Heavy rain expected (${weather.precipitation.toFixed(1)}mm)`);
+        reasons.push(
+          `Heavy rain expected (${weather.precipitation.toFixed(1)}mm)`
+        );
       } else if (weather.precipitation > 5) {
-        reasons.push(`Moderate rain expected (${weather.precipitation.toFixed(1)}mm)`);
+        reasons.push(
+          `Moderate rain expected (${weather.precipitation.toFixed(1)}mm)`
+        );
       } else {
-        reasons.push(`Light rain possible (${weather.precipitation.toFixed(1)}mm)`);
+        reasons.push(
+          `Light rain possible (${weather.precipitation.toFixed(1)}mm)`
+        );
       }
     }
-    
+
     if (weather.humidity > 70) {
       reasons.push(`High humidity (${weather.humidity}%) slows drying`);
     }
-    
+
     if (weather.windSpeed < 5) {
-      reasons.push('Low wind may slow drying');
+      reasons.push("Low wind may slow drying");
     }
-    
+
     if (weather.temperature < 10) {
       reasons.push(`Cold temperature (${weather.temperature}°C) slows drying`);
     }
-    
+
     if (weather.weatherCode >= 95) {
-      reasons.push('Thunderstorms expected');
+      reasons.push("Thunderstorms expected");
     } else if (weather.weatherCode >= 71 && weather.weatherCode <= 77) {
-      reasons.push('Snow expected');
+      reasons.push("Snow expected");
     }
-    
+
     return reasons;
   }
-  
+
   private static getDayName(dateString: string): string {
     const date = new Date(dateString);
     const today = new Date();
     today.setHours(0, 0, 0, 0);
     date.setHours(0, 0, 0, 0);
-    
+
     const diffTime = date.getTime() - today.getTime();
     const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-    
-    if (diffDays === 0) return 'Today';
-    if (diffDays === 1) return 'Tomorrow';
-    
-    return date.toLocaleDateString('en-US', { weekday: 'long' });
+
+    if (diffDays === 0) return "Today";
+    if (diffDays === 1) return "Tomorrow";
+
+    return date.toLocaleDateString("en-US", { weekday: "long" });
   }
 }
