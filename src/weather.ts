@@ -1,4 +1,4 @@
-import { WeatherData, Location } from './types.js';
+import { WeatherData, Location, HourlyWeatherData } from './types.js';
 
 export class WeatherService {
   private static readonly BASE_URL = 'https://api.open-meteo.com/v1/forecast';
@@ -8,6 +8,7 @@ export class WeatherService {
       latitude: location.latitude.toString(),
       longitude: location.longitude.toString(),
       daily: 'temperature_2m_max,temperature_2m_min,precipitation_sum,windspeed_10m_max,relative_humidity_2m_max,weathercode',
+      hourly: 'temperature_2m,relative_humidity_2m,windspeed_10m,precipitation',
       timezone: 'auto',
       forecast_days: '7'
     });
@@ -32,19 +33,37 @@ export class WeatherService {
 
   private static parseWeatherData(apiData: any): WeatherData[] {
     const daily = apiData.daily;
+    const hourly = apiData.hourly;
     const weatherData: WeatherData[] = [];
 
     for (let i = 0; i < daily.time.length; i++) {
       const weatherCode = daily.weathercode[i];
+      const dayDate = daily.time[i];
+      
+      // Extract hourly data for this day
+      const hourlyDataForDay: HourlyWeatherData[] = [];
+      for (let h = 0; h < hourly.time.length; h++) {
+        const hourlyDate = hourly.time[h].split('T')[0];
+        if (hourlyDate === dayDate) {
+          hourlyDataForDay.push({
+            hour: hourly.time[h],
+            temperature: Math.round(hourly.temperature_2m[h] || 0),
+            humidity: Math.round(hourly.relative_humidity_2m[h] || 0),
+            windSpeed: Math.round((hourly.windspeed_10m[h] || 0) * 10) / 10,
+            precipitation: Math.round((hourly.precipitation[h] || 0) * 10) / 10
+          });
+        }
+      }
       
       weatherData.push({
-        date: daily.time[i],
+        date: dayDate,
         temperature: Math.round((daily.temperature_2m_max[i] + daily.temperature_2m_min[i]) / 2),
         humidity: daily.relative_humidity_2m_max[i] || 0,
         windSpeed: daily.windspeed_10m_max[i] || 0,
         precipitation: daily.precipitation_sum[i] || 0,
         weatherCode,
-        description: this.getWeatherDescription(weatherCode)
+        description: this.getWeatherDescription(weatherCode),
+        hourlyData: hourlyDataForDay
       });
     }
 

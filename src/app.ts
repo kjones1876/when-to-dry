@@ -2,6 +2,7 @@ import { GeolocationService } from './geolocation.js';
 import { WeatherService } from './weather.js';
 import { LaundryAdvisor } from './laundry-advisor.js';
 import { DryingTimeCalculator } from './drying-time.js';
+import { HourlyDryingChart } from './chart.js';
 import { LaundryRecommendation } from './types.js';
 
 class App {
@@ -117,36 +118,44 @@ class App {
     const dryingTimeText = dryingTime ? DryingTimeCalculator.formatDryingTime(dryingTime) : 'N/A';
 
     dayCard.innerHTML = `
-      <div class="day-info">
-        <div class="day-name">${recommendation.dayName}</div>
-        <div class="day-weather">
-          ${recommendation.weather.description} • ${recommendation.weather.temperature}°C
-          <br>
-          Wind: ${recommendation.weather.windSpeed.toFixed(1)} km/h • 
-          Humidity: ${recommendation.weather.humidity}% • 
-          Rain: ${recommendation.weather.precipitation.toFixed(1)}mm
-        </div>
-        ${dryingTime ? `
-          <div class="drying-time">
-            <div class="drying-time-display">
-              <span>⏰ Drying time:</span>
-              <span class="time-badge ${dryingTime.category}">${dryingTimeText}</span>
+      <div class="day-card-header">
+        <div class="day-info">
+          <div class="day-name">${recommendation.dayName}</div>
+          <div class="day-weather">
+            ${recommendation.weather.description} • ${recommendation.weather.temperature}°C
+            <br>
+            Wind: ${recommendation.weather.windSpeed.toFixed(1)} km/h • 
+            Humidity: ${recommendation.weather.humidity}% • 
+            Rain: ${recommendation.weather.precipitation.toFixed(1)}mm
+          </div>
+          ${dryingTime ? `
+            <div class="drying-time">
+              <div class="drying-time-display">
+                <span>⏰ Drying time:</span>
+                <span class="time-badge ${dryingTime.category}">${dryingTimeText}</span>
+              </div>
+              <small>${dryingTime.description}</small>
             </div>
-            <small>${dryingTime.description}</small>
-          </div>
-        ` : ''}
-        ${recommendation.reasons.length > 0 ? `
-          <div class="reasons">
-            <small>${recommendation.reasons.slice(0, 2).join(' • ')}</small>
-          </div>
-        ` : ''}
-      </div>
-      <div class="recommendation ${recommendationClass}">
-        ${emoji}
-        <div>${recommendationText}</div>
-        <div><small>${recommendation.score}/100</small></div>
+          ` : ''}
+          ${recommendation.reasons.length > 0 ? `
+            <div class="reasons">
+              <small>${recommendation.reasons.slice(0, 2).join(' • ')}</small>
+            </div>
+          ` : ''}
+        </div>
+        <div class="recommendation ${recommendationClass}">
+          ${emoji}
+          <div>${recommendationText}</div>
+          <div><small>${recommendation.score}/100</small></div>
+        </div>
       </div>
     `;
+
+    // Add hourly drying time chart if hourly data is available
+    if (recommendation.weather.hourlyData && recommendation.weather.hourlyData.length > 0) {
+      const chart = HourlyDryingChart.createChart(recommendation.weather.hourlyData, fabricType);
+      dayCard.appendChild(chart);
+    }
 
     return dayCard;
   }

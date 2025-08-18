@@ -6,6 +6,15 @@ export interface WeatherData {
   precipitation: number;
   weatherCode: number;
   description: string;
+  hourlyData?: HourlyWeatherData[];
+}
+
+export interface HourlyWeatherData {
+  hour: string;
+  temperature: number;
+  humidity: number;
+  windSpeed: number;
+  precipitation: number;
 }
 
 export interface LaundryRecommendation {
