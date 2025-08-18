@@ -213,6 +213,107 @@
         .time-badge.very-slow {
             background: #9C27B0;
         }
+        
+        /* Hourly chart styles */
+        .hourly-chart-container {
+            margin-top: 15px;
+            padding-top: 15px;
+            border-top: 1px solid #e0e0e0;
+        }
+        
+        .hourly-chart {
+            width: 100%;
+            margin-top: 10px;
+        }
+        
+        .chart-title {
+            font-size: 14px;
+            font-weight: bold;
+            color: #666;
+            margin-bottom: 8px;
+            text-align: center;
+        }
+        
+        .chart-svg {
+            width: 100%;
+            height: auto;
+            display: block;
+            margin: 0 auto;
+        }
+        
+        .chart-grid line {
+            stroke: #e0e0e0;
+            stroke-width: 1;
+            shape-rendering: crispEdges;
+        }
+        
+        .chart-line {
+            fill: none;
+            stroke: #4CAF50;
+            stroke-width: 2;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+        
+        .chart-point {
+            cursor: pointer;
+            transition: r 0.2s ease;
+        }
+        
+        .chart-point:hover {
+            r: 5;
+        }
+        
+        .chart-x-axis text,
+        .chart-y-axis text {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            font-size: 11px;
+            fill: #666;
+        }
+        
+        .chart-error {
+            text-align: center;
+            color: #999;
+            font-style: italic;
+            padding: 20px;
+        }
+        
+        /* Responsive design for charts */
+        @media (max-width: 480px) {
+            .hourly-chart-container {
+                margin-top: 10px;
+                padding-top: 10px;
+            }
+            
+            .chart-title {
+                font-size: 12px;
+            }
+            
+            .chart-x-axis text,
+            .chart-y-axis text {
+                font-size: 9px;
+            }
+        }
+        
+        /* Update day card to flex column layout to accommodate charts */
+        .day-card {
+            flex-direction: column;
+            align-items: stretch;
+        }
+        
+        .day-card > :first-child {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 0;
+        }
+        
+        .day-card.recommended .hourly-chart-container,
+        .day-card.not-recommended .hourly-chart-container {
+            background: rgba(255, 255, 255, 0.5);
+            border-radius: 8px;
+            padding: 10px;
+        }
     </style>
 </head>
 <body>

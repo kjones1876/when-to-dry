@@ -25,6 +25,34 @@ export class LaundryAdvisor {
         }
         return recommendations.sort((a, b) => b.score - a.score);
     }
+    static calculateRecommendationsWithHourly(weatherData, hourlyDataByDay) {
+        const recommendations = [];
+        for (const weather of weatherData) {
+            const dayName = this.getDayName(weather.date);
+            const score = this.calculateLaundryScore(weather);
+            const recommendation = this.getRecommendationLevel(score);
+            const reasons = this.getReasons(weather, score);
+            // Calculate drying times for different fabric types
+            const dryingTime = {
+                thin: DryingTimeCalculator.calculateDryingTime(weather, 'thin'),
+                medium: DryingTimeCalculator.calculateDryingTime(weather, 'medium'),
+                thick: DryingTimeCalculator.calculateDryingTime(weather, 'thick')
+            };
+            // Get hourly data for this day
+            const hourlyWeather = hourlyDataByDay.get(weather.date) || [];
+            recommendations.push({
+                date: weather.date,
+                dayName,
+                weather,
+                hourlyWeather,
+                score,
+                recommendation,
+                reasons,
+                dryingTime
+            });
+        }
+        return recommendations.sort((a, b) => b.score - a.score);
+    }
     static getBestDay(recommendations) {
         if (recommendations.length === 0)
             return null;

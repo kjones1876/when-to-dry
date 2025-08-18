@@ -1,4 +1,4 @@
-import { WeatherData, LaundryRecommendation } from './types.js';
+import { WeatherData, HourlyWeatherData, LaundryRecommendation } from './types.js';
 import { DryingTimeCalculator } from './drying-time.js';
 
 export class LaundryAdvisor {
@@ -22,6 +22,43 @@ export class LaundryAdvisor {
         date: weather.date,
         dayName,
         weather,
+        score,
+        recommendation,
+        reasons,
+        dryingTime
+      });
+    }
+    
+    return recommendations.sort((a, b) => b.score - a.score);
+  }
+
+  static calculateRecommendationsWithHourly(
+    weatherData: WeatherData[], 
+    hourlyDataByDay: Map<string, HourlyWeatherData[]>
+  ): LaundryRecommendation[] {
+    const recommendations: LaundryRecommendation[] = [];
+    
+    for (const weather of weatherData) {
+      const dayName = this.getDayName(weather.date);
+      const score = this.calculateLaundryScore(weather);
+      const recommendation = this.getRecommendationLevel(score);
+      const reasons = this.getReasons(weather, score);
+      
+      // Calculate drying times for different fabric types
+      const dryingTime = {
+        thin: DryingTimeCalculator.calculateDryingTime(weather, 'thin'),
+        medium: DryingTimeCalculator.calculateDryingTime(weather, 'medium'),
+        thick: DryingTimeCalculator.calculateDryingTime(weather, 'thick')
+      };
+
+      // Get hourly data for this day
+      const hourlyWeather = hourlyDataByDay.get(weather.date) || [];
+      
+      recommendations.push({
+        date: weather.date,
+        dayName,
+        weather,
+        hourlyWeather,
         score,
         recommendation,
         reasons,

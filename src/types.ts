@@ -8,10 +8,22 @@ export interface WeatherData {
   description: string;
 }
 
+export interface HourlyWeatherData {
+  time: string; // ISO datetime string
+  hour: number; // Hour of day (0-23)
+  temperature: number;
+  humidity: number;
+  windSpeed: number;
+  precipitation: number;
+  weatherCode: number;
+  description: string;
+}
+
 export interface LaundryRecommendation {
   date: string;
   dayName: string;
   weather: WeatherData;
+  hourlyWeather?: HourlyWeatherData[];
   score: number;
   recommendation: 'excellent' | 'good' | 'fair' | 'poor';
   reasons: string[];

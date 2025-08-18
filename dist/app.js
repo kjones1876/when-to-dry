@@ -2,6 +2,7 @@ import { GeolocationService } from './geolocation.js';
 import { WeatherService } from './weather.js';
 import { LaundryAdvisor } from './laundry-advisor.js';
 import { DryingTimeCalculator } from './drying-time.js';
+import { HourlyDryingChart } from './chart.js';
 class App {
     constructor() {
         this.currentRecommendations = [];
@@ -34,8 +35,9 @@ class App {
             this.showLoading();
             this.hideError();
             const location = await GeolocationService.getCurrentLocation();
-            const weatherData = await WeatherService.getSevenDayForecast(location);
-            const recommendations = LaundryAdvisor.calculateRecommendations(weatherData);
+            const { daily: weatherData, hourly: hourlyData } = await WeatherService.getSevenDayForecastWithHourly(location);
+            const hourlyDataByDay = WeatherService.groupHourlyByDay(hourlyData);
+            const recommendations = LaundryAdvisor.calculateRecommendationsWithHourly(weatherData, hourlyDataByDay);
             this.displayRecommendations(recommendations);
             this.hideLoading();
         }
@@ -117,7 +119,38 @@ class App {
         <div><small>${recommendation.score}/100</small></div>
       </div>
     `;
+        // Add hourly chart if hourly data is available
+        if (recommendation.hourlyWeather && recommendation.hourlyWeather.length > 0) {
+            const chartContainer = document.createElement('div');
+            chartContainer.className = 'hourly-chart-container';
+            const chartData = this.prepareHourlyChartData(recommendation.hourlyWeather, fabricType);
+            const chart = HourlyDryingChart.createChart(chartData, fabricType);
+            chartContainer.appendChild(chart);
+            dayCard.appendChild(chartContainer);
+        }
         return dayCard;
+    }
+    prepareHourlyChartData(hourlyWeather, fabricType) {
+        const chartData = [];
+        for (const hour of hourlyWeather) {
+            // Convert HourlyWeatherData to WeatherData format for calculation
+            const weatherForCalc = {
+                date: hour.time.split('T')[0] || '',
+                temperature: hour.temperature,
+                humidity: hour.humidity,
+                windSpeed: hour.windSpeed,
+                precipitation: hour.precipitation,
+                weatherCode: hour.weatherCode,
+                description: hour.description
+            };
+            const dryingTime = DryingTimeCalculator.calculateDryingTime(weatherForCalc, fabricType);
+            chartData.push({
+                hour: hour.hour,
+                dryingTime: dryingTime.totalMinutes,
+                category: dryingTime.category
+            });
+        }
+        return chartData;
     }
     getRecommendationEmoji(recommendation) {
         switch (recommendation) {
